@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <meta name="author" content="axrorback" />
+  <meta name="maintainer" content="axrorback" />
+  <title>axrorback | Relay WS — {{ .DeviceID }}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #f5f7f9;
+      --card-bg: #ffffff;
+      --text: #24292f;
+      --muted: #656d76;
+      --primary: #1a7f37;
+      --primary-soft: rgba(26, 127, 55, 0.1);
+      --danger: #cf222e;
+      --danger-soft: rgba(207, 34, 46, 0.1);
+      --accent: #0969da;
+      --border: #d0d7de;
+      --terminal-head: #eef1f4;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      line-height: 1.5;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .custom-nav {
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: 0.7rem 0;
+    }
+
+    .navbar-brand {
+      font-weight: 700;
+      color: var(--primary) !important;
+      font-size: 1rem;
+    }
+
+    .nav-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .content-wrapper {
+      max-width: 850px;
+      width: 100%;
+      margin: 76px auto 28px;
+      padding: 0 12px;
+      flex-grow: 1;
+    }
+
+    .terminal-window {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+    }
+
+    .terminal-header {
+      background: var(--terminal-head);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .terminal-dots {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot-1 { background: #ff5f56; }
+    .dot-2 { background: #ffbd2e; }
+    .dot-3 { background: #27c93f; }
+
+    .path-display {
+      font-size: 0.75rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .terminal-body {
+      padding: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .content-wrapper {
+        margin: 88px auto 36px;
+        padding: 0 16px;
+      }
+      .terminal-body {
+        padding: 28px;
+      }
+    }
+
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 16px;
+      font-size: 0.78rem;
+    }
+
+    @media (min-width: 640px) {
+      .status-strip {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .meta-label {
+      color: var(--muted);
+      font-size: 0.7rem;
+      display: block;
+    }
+
+    .meta-val {
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .bulk-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .relay-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 576px) {
+      .relay-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .relay-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .relay-card.is-on {
+      border-color: rgba(26, 127, 55, 0.45);
+      background: #fafdfb;
+    }
+
+    .relay-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .relay-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .badge-state {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+
+    .state-on {
+      color: var(--primary);
+      background: var(--primary-soft) !important;
+      border-color: rgba(26, 127, 55, 0.35) !important;
+    }
+
+    .state-off {
+      color: var(--danger);
+      background: var(--danger-soft) !important;
+      border-color: rgba(207, 34, 46, 0.35) !important;
+    }
+
+    .state-unknown {
+      color: var(--muted);
+    }
+
+    .relay-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-relay {
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-relay:active {
+      transform: scale(0.98);
+    }
+
+    .btn-on:hover, .btn-on:focus-visible {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .btn-off:hover, .btn-off:focus-visible {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .footer {
+      text-align: center;
+      padding: 24px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: #ffffff;
+    }
+
+    .status-online {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .social-links-footer {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 12px;
+      font-size: 1.15rem;
+    }
+
+    .social-links-footer a {
+      color: var(--muted);
+      transition: 0.2s;
+    }
+
+    .social-links-footer a:hover {
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+<nav class="navbar fixed-top custom-nav">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <i class="bi bi-cpu"></i> ~/axrorback
+    </a>
+    <span class="nav-meta">maintainer: <strong>axrorback</strong></span>
+  </div>
+</nav>
+
+<main class="content-wrapper">
+  <article class="terminal-window">
+    <div class="terminal-header">
+      <div class="terminal-dots">
+        <div class="dot dot-1"></div>
+        <div class="dot dot-2"></div>
+        <div class="dot dot-3"></div>
+      </div>
+      <div class="path-display">
+        <i class="bi bi-terminal"></i> /devices/{{ .DeviceID }}/relay-ws
+      </div>
+    </div>
+
+    <div class="terminal-body">
+      <h2 class="mb-3 fs-5 fw-bold">
+        axrorback@relay:~$ control --device {{ .DeviceID }} --mode ws
+      </h2>
+
+      <div class="status-strip">
+        <div>
+          <span class="meta-label">BROKER</span>
+          <span class="meta-val">{{ .BrokerAddr }}</span>
+        </div>
+        <div>
+          <span class="meta-label">WEBSOCKET</span>
+          <span id="ws-conn" class="meta-val text-primary">connecting...</span>
+        </div>
+        <div>
+          <span class="meta-label">DEVICE STATUS</span>
+          <span id="dev-status" class="meta-val">{{ .DeviceStatus }}</span>
+        </div>
+        <div>
+          <span class="meta-label">UPDATED</span>
+          <span id="updated-at" class="meta-val">{{ .UpdatedAt }}</span>
+        </div>
+      </div>
+
+      <div class="bulk-bar">
+        <button type="button" class="btn-relay btn-on flex-fill" onclick="setAll('ON')">
+          <i class="bi bi-power"></i> ALL ON
+        </button>
+        <button type="button" class="btn-relay btn-off flex-fill" onclick="setAll('OFF')">
+          <i class="bi bi-slash-circle"></i> ALL OFF
+        </button>
+      </div>
+
+      <div class="relay-grid">
+        {{ range $ch := listChannels }}
+        <div id="card-{{ $ch }}" class="relay-card">
+          <div class="relay-head">
+            <span class="relay-title">Relay {{ $ch }}</span>
+            <span id="relay-{{ $ch }}" class="badge-state state-unknown">{{ index $.Relays $ch }}</span>
+          </div>
+          <div class="relay-actions">
+            <button type="button" class="btn-relay btn-on" onclick="sendRelay('{{ $ch }}', 'ON')">
+              ON
+            </button>
+            <button type="button" class="btn-relay btn-off" onclick="sendRelay('{{ $ch }}', 'OFF')">
+              OFF
+            </button>
+          </div>
+        </div>
+        {{ end }}
+      </div>
+    </div>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="social-links-footer">
+      <a href="https://t.me/axrorback" target="_blank" rel="noopener"><i class="bi bi-telegram"></i></a>
+      <a href="https://instagram.com/axrorback" target="_blank" rel="noopener"><i class="bi bi-instagram"></i></a>
+      <a href="https://github.com/axrorback" target="_blank" rel="noopener"><i class="bi bi-github"></i></a>
+    </div>
+
+    <div class="mb-1">
+      <span class="status-online">●</span> tizim_holati: <span class="status-online">aktiv</span>
+    </div>
+    <div>© <span id="year"></span> axrorback | maintainer: <strong>axrorback</strong></div>
+    <div class="small opacity-75 mt-1">Go + WebSocket + MQTT releni masofadan boshqarish</div>
+  </div>
+</footer>
+
+<script>
+  const channels = ["1", "2", "3", "4"];
+  let ws = null;
+
+  document.getElementById("year").textContent = new Date().getFullYear();
+
+  function applyStateStyle(ch, val) {
+    const normalized = (val || "UNKNOWN").toUpperCase();
+    const badge = document.getElementById("relay-" + ch);
+    const card = document.getElementById("card-" + ch);
+    if (!badge || !card) return;
+
+    badge.textContent = normalized;
+    badge.className = "badge-state";
+    card.classList.remove("is-on");
+
+    if (normalized === "ON") {
+      badge.classList.add("state-on");
+      card.classList.add("is-on");
+    } else if (normalized === "OFF") {
+      badge.classList.add("state-off");
+    } else {
+      badge.classList.add("state-unknown");
+    }
+  }
+
+  function syncUI(data) {
+    if (data.DeviceStatus) {
+      const devEl = document.getElementById("dev-status");
+      devEl.textContent = data.DeviceStatus;
+      devEl.className = "meta-val " + (data.DeviceStatus.toLowerCase() === "online" ? "status-online" : "text-danger");
+    }
+    if (data.UpdatedAt) {
+      document.getElementById("updated-at").textContent = data.UpdatedAt;
+    }
+    channels.forEach((ch) => {
+      const val = (data.Relays && data.Relays[ch]) || "UNKNOWN";
+      applyStateStyle(ch, val);
+    });
+  }
+
+  function connectWS() {
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const wsEl = document.getElementById("ws-conn");
+    wsEl.textContent = "connecting...";
+    wsEl.className = "meta-val text-warning";
+
+    ws = new WebSocket(`${proto}//${location.host}/ws`);
+
+    ws.onopen = () => {
+      wsEl.textContent = "connected";
+      wsEl.className = "meta-val status-online";
+    };
+
+    ws.onmessage = (ev) => {
+      try {
+        const data = JSON.parse(ev.data);
+        syncUI(data);
+      } catch (_) {}
+    };
+
+    ws.onclose = () => {
+      wsEl.textContent = "reconnecting...";
+      wsEl.className = "meta-val text-danger";
+      setTimeout(connectWS, 2000);
+    };
+  }
+
+  function sendRelay(channel, state) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ channel, state }));
+    } else {
+      fetch("/relay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel, state }),
+      });
+    }
+  }
+
+  function setAll(state) {
+    channels.forEach((ch) => sendRelay(ch, state));
+  }
+
+  channels.forEach((ch) => {
+    const badge = document.getElementById("relay-" + ch);
+    if (badge) applyStateStyle(ch, badge.textContent.trim());
+  });
+
+  connectWS();
+</script>
+</body>
+</html>
